@@ -749,7 +749,7 @@ $('warn').textContent=w.join(' | ')}
 const MAIL_CFG={url:'https://script.google.com/macros/s/AKfycbyepsLc6UGB7gBRaLpijsc4Lv4AY1u3IhfH7gqwdrmx_ou_ZuTmBaBtmlte03m4liWb/exec',token:'TME9ogOlyfWhN3ko5PEM7A9Xliy2hpfU',subject:'',body:''}; /* subject/body: {{NAME}} {{DESIG}} {{JOIN}} {{TODAY}} */
 const MAIL_LOGK='wgf_mailed';let MAIL_LOG={};try{MAIL_LOG=JSON.parse(get(MAIL_LOGK)||'{}')}catch(e){}
 const mailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e||'').trim());
-function updMail(){const b=$('smail');if(!b)return;const show=$('ltype').value=='offerbn'&&emp&&!$('pbtn').disabled;b.hidden=!show;$('mailbox').hidden=!show;if(show){const em=String(emp['Employee Email']||'').trim();b.disabled=false;b.title=mailOk(em)?('To: '+em):'Email paoa jayni';const wa=String(emp['Covered Area']||'').trim();if(wa&&!hasBn(wa))bnGet('work',wa)}}
+function updMail(){const b=$('smail');if(!b)return;const show=['offerbn','offeren'].indexOf($('ltype').value)>=0&&emp&&!$('pbtn').disabled;b.hidden=!show;$('mailbox').hidden=!show;if(show){const em=String(emp['Employee Email']||'').trim();b.disabled=false;b.title=mailOk(em)?('To: '+em):'Email paoa jayni';const wa=String(emp['Covered Area']||'').trim();if(wa&&!hasBn(wa))bnGet('work',wa)}}
 const _drawMail=draw;draw=function(){_drawMail();updMail()};
 async function mailPdf(){const LTnow=TYPES[$('ltype').value];const els=[$('page')];if($('page2').style.display!=='none'&&getComputedStyle($('page2')).display!=='none')els.push($('page2'));const pages=[];
 for(const el of els){const cv=await html2canvas(el,{scale:3,backgroundColor:'#fff',logging:false,scrollX:-scrollX,scrollY:-scrollY});const jb=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));pages.push({jpg:new Uint8Array(await jb.arrayBuffer()),w:cv.width,h:cv.height})}
@@ -760,6 +760,34 @@ async function ensureBn(kind,text){text=String(text||'').trim();if(!text||hasBn(
 delete BN_FAIL[key];let v='';try{v=await bnBuild(kind,text)}catch(e){}
 if(!v){await new Promise(r=>setTimeout(r,1500));try{v=await bnBuild(kind,text)}catch(e){}}
 if(v){BN_TR[key]=v;save(BN_TRK,JSON.stringify(BN_TR))}return v||''}
+async function ensureEn(text){text=String(text||'').trim();if(!text||!hasBn(text))return text;if(EN_TR[text])return EN_TR[text];
+let v=await enTr1(text);if(!v){await new Promise(r=>setTimeout(r,1500));v=await enTr1(text)}
+if(v){EN_TR[text]=v;save(EN_TRK,JSON.stringify(EN_TR))}return v||''}
+async function mailTextsEn(){
+const nmE=String(emp['Name']||'').trim(),nm=await ensureEn(nmE);
+const des=await ensureEn(String(emp['Designation']||'').trim()),wk=await ensureEn(String(emp['Covered Area']||'').trim());
+const jd=dObj(emp['Date of Joining']),g=String(emp['Gender']||'').trim().toLowerCase(),title=g=='male'?'Mr. ':g=='female'?'Ms. ':'';
+const bad=[];if(nmE&&!nm)bad.push('Name');if(!des)bad.push('Designation');if(!wk)bad.push('Covered Area');if(!jd)bad.push('Joining Date');
+const tada=parseFloat(String(emp['TA/DA']||'').replace(/[^\d.]/g,''))||0,gn=parseFloat(String(emp['Salary 2026']||'').replace(/[^\d.]/g,''))||0;
+if(!(gn>0))bad.push('Update Salary 2026');
+const fmt=n=>Math.round(n).toLocaleString('en-IN'),jt=jd?enDMY(jd,true):'',x=esc;
+const pos=des+(wk?' – '+wk:'');
+const subject='Offer of Employment | '+des+(wk?' | '+wk:'')+' at WeGro Technologies Limited';
+const rows=[['Position',des],['Job Location',wk],['Probation Period','6 Months'],['Monthly Compensation','BDT '+(gn>0?fmt(gn):'')]];
+if(tada>0)rows.push(['TA &amp; DA','BDT '+fmt(tada)]);
+const rowsH=rows.map(r=>'<li>'+(r[0]=='TA &amp; DA'?r[0]:x(r[0]))+': '+(r[0]=='TA &amp; DA'?r[1]:x(r[1]))+'</li>').join('')+
+'<li>Festival Bonus: Yearly Two (<i>Eligibility after successful completion of the probation period</i>)</li><li>Joining Date: '+x(jt)+'</li><li>Reporting Time: 10:00 AM</li><li>Joining Location: WeGro Technologies Limited, Block-A, House 42 (Lift-3), Road 1, Niketan, Gulshan, Dhaka</li>';
+const html='<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#000">'+
+'<p>Dear <b>'+x(title+nm)+'</b></p><p>Congratulations!</p>'+
+'<p>We are pleased to offer you the position of <b>'+x(pos)+'</b> at <b>WeGro Technologies Limited.</b></p>'+
+'<p>Based on your experience, qualifications, and performance throughout the selection process, we believe that you will be a valuable addition to our team.</p>'+
+'<p>Your proposed joining details are as follows:</p><p><b>Employment Details</b></p><ul>'+rowsH+'</ul>'+
+'<p>You are requested to report to the above-mentioned HQ/Joining Location on <b>'+x(jt)+'</b> at 10:00 AM to complete your joining and onboarding formalities. Following the completion of the required formalities, you will be assigned to your respective <b>working area.</b></p>'+
+'<p><b>Offer Letter &amp; Acceptance</b></p><p>Please find the Offer Letter attached with this email. We request you to carefully review the attached document and all the terms and conditions mentioned therein.</p>'+
+'<p>If you are satisfied with and agree to the terms and conditions of the Offer Letter, kindly sign the document, scan the signed copy, and send it back to us via email as confirmation of your acceptance. Please ensure that the signed copy reaches us within the requested timeline.</p>'+
+'<p>We are delighted to have you join WeGro Technologies Limited and look forward to your valuable contribution and success with the organization.</p><p>We look forward to welcoming you to the team</p></div>';
+const plain=html.replace(/<\/p>|<\/li>/g,'\n').replace(/<li>/g,'• ').replace(/<br\s*\/?>/g,'\n').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/\n{3,}/g,'\n\n').trim();
+return{subject,body:plain,html,bad}}
 function mailList(v){return String(v||'').split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean)}
 async function mailTexts(){const id=String(emp[KEY]).trim(),ov=BN_OV[id]||{};
 const nmE=String(emp['Name']||'').trim(),nm=ov.name||await ensureBn('name',nmE)||nmE;
@@ -780,15 +808,15 @@ if(!mailOk(to)){msg('Candidate-er "Employee Email" sheet-e paoa jayni ba thik na
 if($('pbtn').disabled){msg('Ei employee-r jonno letter hoy ni.');return}
 const cc=mailList($('mcc').value),bcc=mailList($('mbcc').value),badE=cc.concat(bcc).filter(x=>!mailOk(x));
 if(badE.length){msg('CC/BCC-te thik na email: '+badE.join(', '));return}
-b.disabled=true;const old0=b.textContent;b.textContent='⏳ Bangla anubad hocche...';
-const T=await mailTexts();b.disabled=false;b.textContent=old0;
-if(T.bad.length){msg('Mail pathano jabe na, Bangla-y paoa jayni: '+T.bad.join(', ')+'. Internet/Google Translate check kore abar chesta korun.');return}
+b.disabled=true;const old0=b.textContent;b.textContent='⏳ Anubad hocche...';
+const T=($('ltype').value=='offeren')?await mailTextsEn():await mailTexts();b.disabled=false;b.textContent=old0;
+if(T.bad.length){msg('Mail pathano jabe na, ei tothyo paoa jayni: '+T.bad.join(', ')+'. (Sheet-e data ba Internet/Google Translate check kore abar chesta korun.)');return}
 const prev=MAIL_LOG[id];if(prev&&!confirm('Ei employee-ke ('+id+') age '+prev.at+' tarikhe '+prev.to+' email-e mail pathano hoyechilo.\nAbar pathate chan?'))return;
 if(!confirm('Offer Letter PDF shoho mail pathano hobe:\n\nTo: '+to+(cc.length?'\nCC: '+cc.join(', '):'')+(bcc.length?'\nBCC: '+bcc.join(', '):'')+'\nFrom: hr@wegro.global\n\nSubject: '+T.subject+'\n\nThik ache?'))return;
 b.disabled=true;const old=b.textContent;b.textContent='⏳ Mail pathano hocche...';
 try{
 const {blob,name}=await mailPdf();const pdf=await blobB64(blob);
-const r=await fetch(MAIL_CFG.url,{method:'POST',body:JSON.stringify({token:MAIL_CFG.token,to,cc,bcc,subject:T.subject,body:T.body,filename:name,pdf})});
+const r=await fetch(MAIL_CFG.url,{method:'POST',body:JSON.stringify({token:MAIL_CFG.token,to,cc,bcc,subject:T.subject,body:T.body,html:T.html||'',filename:name,pdf})});
 let j=null;try{j=await r.json()}catch(x){}
 if(j&&j.ok){MAIL_LOG[id]={to,at:new Date().toLocaleString('en-GB')};save(MAIL_LOGK,JSON.stringify(MAIL_LOG));msg('✓ Mail pathano hoyeche: '+to+(cc.length?' (CC: '+cc.length+')':'')+(bcc.length?' (BCC: '+bcc.length+')':''))}
 else msg('✗ Mail jay ni: '+((j&&j.error)||('server response paoa jay ni (HTTP '+r.status+')')))
