@@ -798,7 +798,13 @@ const bad=[];if(nmE&&!hasBn(nm))bad.push('Name (Google Translate theke anubad pa
 const reply=bnFmt(new Date(Date.now()+86400000),'txt');
 const subject=des+' পদে চাকরির প্রস্তাবপত্র |  '+nm+(wk?' ('+wk+')':'');
 const body='জনাব '+nm+',\n\nঅভিনন্দন!\n\nউইগ্রো টেকনোলজিস লিমিটেড-এর পক্ষ থেকে আপনাকে “'+des+'” পদে চাকরির প্রস্তাব দিতে পেরে আমরা অত্যন্ত আনন্দিত।\n\nআপনার যোগদান আগামী '+(jd?ofFull(jd)+' তারিখ রোজ '+BN_WD[jd.getDay()]:'')+', সকাল ১০:০০ ঘটিকা নির্ধারণ করা হয়েছে।\n\nসংযুক্ত ফাইলে আপনার চাকরির প্রস্তাবের বিস্তারিত শর্তাবলি, নিয়মাবলি এবং সুযোগ-সুবিধাসমূহ উল্লেখ করা হয়েছে। উক্ত শর্তাবলি আপনার কাছে গ্রহণযোগ্য হলে, অনুগ্রহ করে সংযুক্ত ফাইলটি ডাউনলোড করে নির্ধারিত স্থানে স্বাক্ষর করুন এবং স্বাক্ষরিত নথিটির স্ক্যান কপি '+reply+' তারিখের মধ্যে এই ইমেইলের উত্তর হিসেবে পাঠিয়ে দিন।';
-return{subject,body,bad}}
+const hx=esc,jtxt=jd?ofFull(jd)+' তারিখ রোজ '+BN_WD[jd.getDay()]:'';
+const html='<div style="font-family:\'Nirmala UI\',Vrinda,\'Noto Sans Bengali\',Calibri,Arial,sans-serif;font-size:11pt;color:#000">'+
+'<p><b>জনাব '+hx(nm)+'</b>,</p><p><b>অভিনন্দন</b>!</p>'+
+'<p>উইগ্রো টেকনোলজিস লিমিটেড-এর পক্ষ থেকে আপনাকে <b>“'+hx(des)+'”</b> পদে চাকরির প্রস্তাব দিতে পেরে আমরা অত্যন্ত আনন্দিত।</p>'+
+'<p>আপনার <b>যোগদান আগামী '+hx(jtxt)+',</b> সকাল ১০:০০ ঘটিকা নির্ধারণ করা হয়েছে।</p>'+
+'<p>সংযুক্ত ফাইলে আপনার চাকরির প্রস্তাবের বিস্তারিত শর্তাবলি, নিয়মাবলি এবং সুযোগ-সুবিধাসমূহ উল্লেখ করা হয়েছে। উক্ত শর্তাবলি আপনার কাছে গ্রহণযোগ্য হলে, অনুগ্রহ করে সংযুক্ত ফাইলটি ডাউনলোড করে নির্ধারিত স্থানে স্বাক্ষর করুন এবং স্বাক্ষরিত নথিটির স্ক্যান কপি <b>'+hx(reply)+' তারিখের</b> মধ্যে এই ইমেইলের উত্তর হিসেবে পাঠিয়ে দিন।</p></div>';
+return{subject,body,html,bad}}
 $('mcc').value=get('wgf_mcc')||'';$('mbcc').value=get('wgf_mbcc')||'';
 $('mcc').oninput=()=>save('wgf_mcc',$('mcc').value);$('mbcc').oninput=()=>save('wgf_mbcc',$('mbcc').value);
 $('smail').onclick=async()=>{const b=$('smail'),msg=t=>{$('msg').textContent=t;if(/^(Mail pathano jabe na|Candidate|CC\/BCC|Mail setup|Ei employee-r)/.test(t))alert(t)};
